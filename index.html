@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101525"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mi Tracker"><title>Mi tracker mensual</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--panel2:#202b43;--text:#eef2ff;--muted:#aab5ce;--accent:#9a8bff;--line:#34415e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:100%;max-width:1250px;margin:auto;padding:12px 18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+h1{font-size:25px;margin:2px 0}h2{font-size:18px;margin:0 0 9px}.muted{color:var(--muted);font-size:12px}
+button,input,textarea,select{font:inherit}button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 12px}
+button.primary{background:var(--accent);color:#11152a;border:0;font-weight:700}
+.monthnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.monthnav strong{min-width:145px;text-align:center;text-transform:capitalize}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.addrow{display:flex;gap:7px;margin-bottom:9px}input,textarea,select{background:#0e1629;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}.addrow input{flex:1}
+.tablewrap{width:100%;overflow-x:auto}table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{border:1px solid var(--line);padding:4px 1px;text-align:center;overflow:hidden}
+th{background:#202b43;color:var(--muted);font-size:clamp(9px,1vw,12px);font-weight:600}
+td{font-size:11px}th:first-child,td:first-child{width:115px;text-align:left;padding:4px 7px;background:#1a2540;font-size:11px;overflow-wrap:anywhere}
+.habitcheck{width:17px;height:17px;margin:0;accent-color:var(--accent);vertical-align:middle}
+.del{font-size:10px;padding:1px 4px;margin-left:4px;color:#ffbaba}
+.sleep-table input{width:100%;border:0;border-radius:0;padding:7px 0;text-align:center;font-size:12px;background:transparent}
+.sleep-table th:first-child,.sleep-table td:first-child{width:115px}
+.chartbox svg{width:100%;height:auto;max-height:180px;display:block}
+.noteslayout{display:grid;grid-template-columns:100px 1fr;gap:8px}textarea{width:100%;min-height:75px;resize:vertical}
+.bottom{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.bottom .panel{margin:0}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.rotateHint{display:none}
+@media (orientation:portrait){
+ .rotateHint{position:fixed;inset:0;z-index:99;background:#0b1020;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px}
+ .rotateHint div{max-width:300px}.rotateHint .phone{font-size:54px;margin-bottom:12px;display:block}
+ main{visibility:hidden}
+}
+@media (orientation:landscape) and (max-height:500px){
+ main{padding:7px 12px}header{margin-bottom:5px}h1{font-size:21px}.panel{padding:8px 10px;margin:6px 0}h2{font-size:16px;margin-bottom:6px}
+ .addrow{margin-bottom:5px}.addrow input{padding:6px}.addrow button{padding:6px 10px}
+ th,td{padding:2px 0}th:first-child,td:first-child{width:105px;padding:2px 5px}
+ .habitcheck{width:15px;height:15px}.sleep-table input{padding:4px 0}
+ .bottom{grid-template-columns:1fr 1.3fr}.noteslayout textarea{min-height:55px}
+ .chartbox svg{max-height:125px}
+}
+</style></head>
+<body>
+<div class="rotateHint"><div><span class="phone">📱↻</span><h2>Gira el móvil en horizontal</h2><p class="muted">El tracker está diseñado para ver los 31 días del mes de un vistazo.</p></div></div>
+<main>
+<header><div><h1>Mi tracker mensual ✨</h1><div class="muted">Hábitos, sueño y notas, día a día.</div></div></header>
+<section class="panel"><h2>Hábitos</h2><div class="addrow"><input id="habitInput" placeholder="Añade un hábito (ej. leer 20 min)"><button class="primary" id="addHabit">+ Añadir</button></div><div class="tablewrap"><table id="habitTable"></table></div></section>
+<section class="panel"><h2>Sueño · horas por día</h2><div class="tablewrap"><table id="sleepTable" class="sleep-table"></table></div><div class="muted">Toca una casilla y escribe las horas (por ejemplo, 7,5). Pulsa Enter o sal de la casilla para guardar.</div><h2 style="margin-top:10px">Gráfica de sueño</h2><div class="chartbox" id="chart"></div></section>
+<div class="bottom">
+<section class="panel"><h2>Nota del día</h2><div class="noteslayout"><select id="noteDay" aria-label="Día de la nota"></select><textarea id="noteText" placeholder="¿Qué tal ha ido el día?"></textarea></div><div class="muted" id="savedMsg">Guardado automáticamente en este navegador.</div></section>
+<section class="panel"><h2>Mes y datos</h2><div class="actions monthnav"><button id="prev">‹</button><strong id="monthLabel"></strong><button id="next">›</button><button id="export">Guardar</button></div></section>
+</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);let view=new Date();view.setDate(1);
+let data={habits:[],checks:{},sleep:{},notes:{}};
+const key=()=>`monthly-tracker-${view.getFullYear()}-${view.getMonth()+1}`;
+function load(){try{let x=JSON.parse(localStorage.getItem(key())||'null');data=x&&typeof x==='object'?x:{habits:[],checks:{},sleep:{},notes:{}}}catch{data={habits:[],checks:{},sleep:{},notes:{}}}if(!Array.isArray(data.habits))data.habits=[];['checks','sleep','notes'].forEach(k=>{if(!data[k]||typeof data[k]!=='object')data[k]={}})}
+function save(){try{localStorage.setItem(key(),JSON.stringify(data));$('savedMsg').textContent='Guardado ✓'}catch{$('savedMsg').textContent='No se pudo guardar en este navegador.'}}
+const days=()=>new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){let n=days();$('monthLabel').textContent=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric'}).format(view);
+let t='<thead><tr><th>HÁBITO</th>';for(let d=1;d<=n;d++)t+=`<th>${d}</th>`;t+='</tr></thead><tbody>';
+data.habits.forEach((h,i)=>{t+=`<tr><td>${esc(h)}<button class="del" data-del="${i}">×</button></td>`;for(let d=1;d<=n;d++){let k=`${d}-${i}`;t+=`<td><input class="habitcheck" type="checkbox" data-check="${k}" ${data.checks[k]?'checked':''} aria-label="${esc(h)} día ${d}"></td>`}t+='</tr>'});
+if(!data.habits.length)t+=`<tr><td colspan="${n+1}" class="muted">Añade tu primer hábito arriba.</td></tr>`;$('habitTable').innerHTML=t+'</tbody>';
+let s='<thead><tr><th>DÍA</th>';for(let d=1;d<=n;d++)s+=`<th>${d}</th>`;s+='</tr></thead><tbody><tr><td>Horas</td>';for(let d=1;d<=n;d++)s+=`<td><input type="text" inputmode="decimal" autocomplete="off" placeholder="–" data-sleep="${d}" value="${data.sleep[d]??''}" aria-label="Horas de sueño día ${d}"></td>`;s+='</tr></tbody>';$('sleepTable').innerHTML=s;
+let opts='';for(let d=1;d<=n;d++)opts+=`<option value="${d}">Día ${d}</option>`;$('noteDay').innerHTML=opts;$('noteDay').value=String(Math.min(Number($('noteDay').value)||1,n));loadNote();drawChart()}
+function loadNote(){$('noteText').value=data.notes[$('noteDay').value]||''}
+function drawChart(){let n=days(),w=800,h=190,L=38,R=12,T=10,B=25,pw=w-L-R,ph=h-T-B,pts=[];for(let d=1;d<=n;d++){let raw=data.sleep[d],v=Number(String(raw??'').replace(',','.'));if(raw!==undefined&&raw!==''&&Number.isFinite(v)&&v>=0&&v<=24)pts.push([L+(d-1)*pw/Math.max(1,n-1),T+ph-Math.min(12,v)/12*ph,d,v])}
+let svg=`<svg viewBox="0 0 ${w} ${h}">`;for(let v=0;v<=12;v+=3){let y=T+ph-v/12*ph;svg+=`<line x1="${L}" y1="${y}" x2="${w-R}" y2="${y}" stroke="#34415e" stroke-dasharray="4 4"/><text x="4" y="${y+4}" fill="#aab5ce" font-size="12">${v}h</text>`}for(let d=1;d<=n;d+=Math.ceil(n/8)){let x=L+(d-1)*pw/Math.max(1,n-1);svg+=`<text x="${x}" y="${h-5}" fill="#aab5ce" font-size="11" text-anchor="middle">${d}</text>`}if(pts.length>1)svg+=`<polyline fill="none" stroke="#a99bff" stroke-width="3" points="${pts.map(p=>p[0]+','+p[1]).join(' ')}"/>`;pts.forEach(p=>svg+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#c7bdff"><title>Día ${p[2]}: ${p[3]} horas</title></circle>`);if(!pts.length)svg+=`<text x="${w/2}" y="${h/2}" text-anchor="middle" fill="#aab5ce" font-size="15">Introduce horas para ver la gráfica</text>`;$('chart').innerHTML=svg+'</svg>'}
+$('addHabit').onclick=()=>{let v=$('habitInput').value.trim();if(!v)return;data.habits.push(v);$('habitInput').value='';save();render()};$('habitInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('addHabit').click()});
+$('habitTable').addEventListener('change',e=>{if(e.target.dataset.check!==undefined){data.checks[e.target.dataset.check]=e.target.checked;save()}});
+$('habitTable').addEventListener('click',e=>{let i=e.target.dataset.del;if(i!==undefined){data.habits.splice(Number(i),1);let c={};Object.entries(data.checks).forEach(([k,v])=>{let [d,idx]=k.split('-').map(Number);if(idx<Number(i))c[k]=v;else if(idx>Number(i))c[`${d}-${idx-1}`]=v});data.checks=c;save();render()}});
+function updateSleep(el){let d=el.dataset.sleep,raw=el.value.trim().replace(',','.');if(raw===''||!Number.isFinite(Number(raw))){delete data.sleep[d]}else{data.sleep[d]=String(Math.max(0,Math.min(24,Number(raw))))}save();drawChart()}
+$('sleepTable').addEventListener('change',e=>{if(e.target.dataset.sleep!==undefined)updateSleep(e.target)});$('sleepTable').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.sleep!==undefined)e.target.blur()});
+$('noteDay').onchange=loadNote;$('noteText').oninput=()=>{data.notes[$('noteDay').value]=$('noteText').value;save()};
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);load();render()};$('next').onclick=()=>{view.setMonth(view.getMonth()+1);load();render()};
+$('export').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({month:key(),data},null,2)],{type:'application/json'}));a.href=u;a.download='copia-tracker.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+load();render();
+})();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script></body></html>

@@ -1,0 +1,17 @@
+MI TRACKER - PAQUETE PWA
+
+Contenido:
+- index.html: tracker mensual
+- manifest.webmanifest: nombre, icono y ajustes de instalación
+- sw.js: caché para uso sin conexión
+- icons/: iconos recortados de la foto del perro
+
+Para instalarlo como aplicación:
+1. Sube TODO el contenido de esta carpeta a un alojamiento HTTPS estático (por ejemplo, GitHub Pages).
+2. Abre la dirección HTTPS publicada en Chrome en Android.
+3. Menú ⋮ > Instalar aplicación (o Añadir a pantalla de inicio).
+4. Abre la app una vez con conexión para que se almacenen los archivos y después podrá funcionar sin conexión.
+
+Importante:
+- No abras index.html como file:// para instalar la PWA: los service workers requieren HTTPS (o localhost).
+- Los datos del tracker se guardan en el almacenamiento local del navegador/origen. Al cambiar de dirección web o borrar datos del navegador, no se transfieren automáticamente desde HTML Studio.
